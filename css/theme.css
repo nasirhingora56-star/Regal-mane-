@@ -1,0 +1,207 @@
+:root {
+  --burgundy: #4A0E1C;
+  --burgundy-dark: #2E0710;
+  --gold: #C8A252;
+  --gold-light: #E2C47D;
+  --beige: #F8F4EC;
+  --beige-card: #FFFDF9;
+  --text-dark: #1E1417;
+  --text-muted: #6E5C61;
+  --success: #15803D;
+  --danger: #B91C1C;
+  --border: #E5D8BE;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--beige);
+  color: var(--text-dark);
+  line-height: 1.45;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Header */
+.rm-header {
+  background: linear-gradient(135deg, var(--burgundy-dark), var(--burgundy));
+  color: var(--beige);
+  padding: 14px 18px;
+  border-bottom: 3px solid var(--gold);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+
+.rm-brand {
+  display: flex;
+  flex-direction: column;
+}
+
+.rm-brand-title {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--gold-light);
+}
+
+.rm-brand-sub {
+  font-size: 0.75rem;
+  color: var(--beige);
+  opacity: 0.88;
+}
+
+/* Container & Responsive Grid */
+.rm-container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.rm-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+@media (min-width: 768px) {
+  .rm-grid-2 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Cards */
+.rm-card {
+  background: var(--beige-card);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 4px 14px rgba(74, 14, 28, 0.06);
+}
+
+.rm-card-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--burgundy);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Touch-Friendly Buttons & Inputs */
+.rm-btn {
+  min-height: 48px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: none;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+
+.rm-btn:active {
+  transform: scale(0.98);
+}
+
+.rm-btn-primary {
+  background: var(--burgundy);
+  color: var(--gold-light);
+  border: 1.5px solid var(--gold);
+}
+
+.rm-btn-gold {
+  background: var(--gold);
+  color: var(--burgundy-dark);
+}
+
+.rm-btn-outline {
+  background: transparent;
+  color: var(--burgundy);
+  border: 1.5px solid var(--burgundy);
+}
+
+.rm-btn-danger {
+  background: var(--danger);
+  color: #FFFFFF;
+}
+
+.rm-input,
+.rm-select {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: #FFFFFF;
+  color: var(--text-dark);
+  font-size: 1rem;
+}
+
+.rm-input:focus,
+.rm-select:focus {
+  outline: none;
+  border-color: var(--burgundy);
+}
+
+/* Status Badges */
+.rm-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.rm-badge-chair {
+  background: var(--burgundy);
+  color: var(--gold-light);
+}
+
+.rm-badge-waiting {
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.rm-badge-open {
+  background: #DCFCE7;
+  color: var(--success);
+}
+
+.rm-badge-closed {
+  background: #FEE2E2;
+  color: var(--danger);
+}
+
+/* TV Big Screen Mode */
+body.tv-mode {
+  background: var(--burgundy-dark);
+  color: var(--beige);
+}
+
+body.tv-mode .rm-card {
+  background: var(--burgundy);
+  border: 2px solid var(--gold);
+  color: var(--beige);
+}
+
+body.tv-mode .rm-card-title {
+  color: var(--gold-light);
+}
+
