@@ -183,10 +183,36 @@
     </section>
   </main>
 
+    <div id="debugStatusBox" style="max-width:1280px;margin:12px auto;padding:12px 16px;border-radius:12px;background:#FFF7E6;border:1.5px solid #C8A252;color:#1E1417;font-size:0.9rem;font-weight:700;">
+    Status: Loading REGAL MANE Admin...
+  </div>
+
   <script type="module">
-    import { initAdminTabs, loadAdminAll } from './js/jadmin-dashboard.js';
-    initAdminTabs();
-    loadAdminAll();
+    const statusBox = document.getElementById('debugStatusBox');
+    window.addEventListener('error', (e) => {
+      statusBox.textContent = 'Page Error: ' + e.message;
+      statusBox.style.background = '#FEE2E2';
+      statusBox.style.color = '#B91C1C';
+    });
+    window.addEventListener('unhandledrejection', (e) => {
+      const msg = e.reason?.message || String(e.reason);
+      statusBox.textContent = 'Async Error: ' + msg;
+      statusBox.style.background = '#FEE2E2';
+      statusBox.style.color = '#B91C1C';
+    });
+
+    try {
+      statusBox.textContent = 'Status: Loading admin module...';
+      const mod = await import('./js/jadmin-dashboard.js');
+      mod.initAdminTabs();
+      await mod.loadAdminAll();
+      statusBox.textContent = 'Status: Connected & Loaded!';
+      statusBox.style.background = '#DCFCE7';
+      statusBox.style.color = '#15803D';
+    } catch (err) {
+      statusBox.textContent = 'Module Load Error: ' + (err?.message || String(err));
+      statusBox.style.background = '#FEE2E2';
+      statusBox.style.color = '#B91C1C';
+    }
   </script>
-</body>
-</html>
+  
