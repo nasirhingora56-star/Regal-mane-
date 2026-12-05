@@ -187,32 +187,169 @@
     Status: Loading REGAL MANE Admin...
   </div>
 
+    <div id="liveDebugBar" style="max-width:1280px;margin:14px auto;padding:12px 16px;border-radius:12px;background:#FFF7E6;border:1.5px solid #C8A252;color:#1E1417;font-size:0.92rem;font-weight:700;">
+    Status: Initializing...
+  </div>
+
   <script type="module">
-    const statusBox = document.getElementById('debugStatusBox');
-    window.addEventListener('error', (e) => {
-      statusBox.textContent = 'Page Error: ' + e.message;
-      statusBox.style.background = '#FEE2E2';
-      statusBox.style.color = '#B91C1C';
-    });
-    window.addEventListener('unhandledrejection', (e) => {
-      const msg = e.reason?.message || String(e.reason);
-      statusBox.textContent = 'Async Error: ' + msg;
-      statusBox.style.background = '#FEE2E2';
-      statusBox.style.color = '#B91C1C';
-    });
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+    const statusBar = document.getElementById('liveDebugBar');
+    const setStatus = (msg, isErr = false) => {
+      statusBar.textContent = 'Status: ' + msg;
+      statusBar.style.background = isErr ? '#FEE2E2' : '#DCFCE7';
+      statusBar.style.color = isErr ? '#B91C1C' : '#15803D';
+    };
+
+    window.addEventListener('error', (e) => setStatus('Window Error: ' + e.message, true));
+    window.addEventListener('unhandledrejection', (e) => setStatus('Promise Error: ' + (e.reason?.message || e.reason), true));
+
+    const SUPABASE_URL = 'https://pcsyszysizjastsmmzqs.supabase.co';
+    let SUPABASE_KEY = '';
 
     try {
-      statusBox.textContent = 'Status: Loading admin module...';
-      const mod = await import('./js/jadmin-dashboard.js');
-      mod.initAdminTabs();
-      await mod.loadAdminAll();
-      statusBox.textContent = 'Status: Connected & Loaded!';
-      statusBox.style.background = '#DCFCE7';
-      statusBox.style.color = '#15803D';
-    } catch (err) {
-      statusBox.textContent = 'Module Load Error: ' + (err?.message || String(err));
-      statusBox.style.background = '#FEE2E2';
-      statusBox.style.color = '#B91C1C';
+      const clientMod = await import('./js/supabase-client.js');
+      if (clientMod.supabase?.supabaseKey) SUPABASE_KEY = clientMod.supabase.supabaseKey;
+      if (clientMod.SUPABASE_ANON_KEY) SUPABASE_KEY = clientMod.SUPABASE_ANON_KEY;
+    } catch (e) {
+      setStatus('supabase-client.js read issue: ' + e.message, true);
     }
+
+    if (!SUPABASE_KEY) {
+      SUPABASE_KEY = prompt('Supabase Anon/Publishable Key paste karein:') || '';
+    }
+
+    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+    const todayStr = new Date().toISOString().split('T')[0];
+    let servicesData = [];
+
+    document.querySelectorAll('.rm-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.rm-tab-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.dataset.tab;
+        ['queue', 'hours', 'services', 'khata'].forEach((sec) => {
+          document.getElementById('tab-' + sec).style.display = sec === target ? 'grid' : 'none';
+        });
+      });
+    });
+
+    async function refreshData() {
+      setStatus('Loading data from Supabase...');
+      const { data: st, error: stErr } = await supabase.from('studio_settings').select('*').eq('id', 1).maybeSingle();
+      if (stErr) return setStatus('Settings load failed: ' + stErr.message, true);
+
+      if (st) {
+        document.getElementById('openTimeInput').value = (st.open_time || '09:30').slice(0, 5);
+        document.getElementById('closeTimeInput').value = (st.close_time || '21:00').slice(0, 5);
+        document.getElementById('weeklyOffInput').value = st.weekly_off_day == null ? '' : String(st.weekly_off_day);
+        document.getElementById('chairsInput').value = st.total_chairs ?? 1;
+        document.getElementById('emergencyCloseInput').checked = Boolean(st.is_emergency_closed);
+        document.getElementById('closureReasonInput').value = st.closure_reason || '';
+      }
+
+      const { data: srvs, error: srvErr } = await supabase.from('services').select('*');
+      if (srvErr) return setStatus('Services load failed: ' + srvErr.message, true);
+
+      servicesData = srvs || [];
+      document.getElementById('wiService').innerHTML = servicesData.length
+        ? servicesData.map((s) => `<option value="${s.id}">${s.name} — ₹${s.price} (${s.duration_minutes}m)</option>`).join('')
+        : '<option value="">No service</option>';
+
+      document.getElementById('servicesList').innerHTML = servicesData.length
+        ? servicesData.map((s) => `<div class="rm-row-item"><div><strong>${s.name}</strong> ${s.name_gu ? `(${s.name_gu})` : ''}<br/><small>₹${s.price} · ${s.duration_minutes} mins</small></div></div>`).join('')
+        : '<p>No services found.</p>';
+
+      const { data: apps, error: appErr } = await supabase.from('appointments').select('*').eq('booking_date', todayStr);
+      if (appErr) return setStatus('Queue load failed: ' + appErr.message, true);
+
+      document.getElementById('activeCountBadge').textContent = `${(apps || []).length} Active`;
+      document.getElementById('liveQueueList').innerHTML = (apps || []).length
+        ? apps.map((a) => `<div class="rm-row-item"><div><strong>${a.customer_name}</strong> · ${a.service_name}<br/><small>${a.status}</small></div></div>`).join('')
+        : '<p>No active customers today.</p>';
+
+      const { data: kh, error: khErr } = await supabase.from('baki_khata').select('*');
+      if (khErr) return setStatus('Khata load failed: ' + khErr.message, true);
+
+      document.getElementById('khataList').innerHTML = (kh || []).length
+        ? kh.map((k) => `<div class="rm-row-item"><div><strong>${k.customer_name}</strong> · ${k.customer_phone}<br/><small>Total: ₹${k.total_amount} | Paid: ₹${k.paid_amount}</small></div></div>`).join('')
+        : '<p>No Baki Khata records.</p>';
+
+      setStatus('Ready & Connected!');
+    }
+
+    document.getElementById('addServiceForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      setStatus('Saving service...');
+      const { error } = await supabase.from('services').insert({
+        name: document.getElementById('srvName').value.trim(),
+        name_gu: document.getElementById('srvNameGu').value.trim() || null,
+        price: Number(document.getElementById('srvPrice').value),
+        duration_minutes: Number(document.getElementById('srvDuration').value),
+        is_active: true,
+      });
+      if (error) return setStatus('Service save error: ' + error.message, true);
+      e.target.reset();
+      await refreshData();
+      setStatus('Service saved successfully!');
+    });
+
+    document.getElementById('settingsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      setStatus('Saving shop settings...');
+      const offVal = document.getElementById('weeklyOffInput').value;
+      const { error } = await supabase.from('studio_settings').update({
+        open_time: document.getElementById('openTimeInput').value,
+        close_time: document.getElementById('closeTimeInput').value,
+        weekly_off_day: offVal === '' ? null : Number(offVal),
+        total_chairs: Number(document.getElementById('chairsInput').value),
+        is_emergency_closed: document.getElementById('emergencyCloseInput').checked,
+        closure_reason: document.getElementById('closureReasonInput').value.trim(),
+      }).eq('id', 1);
+      if (error) return setStatus('Settings save error: ' + error.message, true);
+      await refreshData();
+      setStatus('Shop settings saved!');
+    });
+
+    document.getElementById('walkInForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const srv = servicesData.find((s) => s.id === document.getElementById('wiService').value);
+      if (!srv) return setStatus('Please select a service first', true);
+      setStatus('Adding walk-in...');
+      const { error } = await supabase.from('appointments').insert({
+        customer_name: document.getElementById('wiName').value.trim(),
+        customer_phone: document.getElementById('wiPhone').value.trim(),
+        service_id: srv.id,
+        service_name: srv.name,
+        service_price: srv.price,
+        booking_date: todayStr,
+        start_time: '21:00',
+        end_time: '21:30',
+        source: 'walk_in',
+        status: 'waiting',
+      });
+      if (error) return setStatus('Walk-in error: ' + error.message, true);
+      e.target.reset();
+      await refreshData();
+      setStatus('Walk-in added!');
+    });
+
+    document.getElementById('khataForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      setStatus('Saving Khata...');
+      const { error } = await supabase.from('baki_khata').insert({
+        customer_name: document.getElementById('khName').value.trim(),
+        customer_phone: document.getElementById('khPhone').value.trim(),
+        total_amount: Number(document.getElementById('khTotal').value),
+        paid_amount: Number(document.getElementById('khPaid').value),
+        note: document.getElementById('khNote').value.trim() || null,
+      });
+      if (error) return setStatus('Khata error: ' + error.message, true);
+      e.target.reset();
+      await refreshData();
+      setStatus('Khata saved!');
+    });
+
+    refreshData();
   </script>
   
