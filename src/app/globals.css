@@ -1,0 +1,36 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Noto+Sans+Gujarati:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    background-color: #0B0B0D;
+    color: #F6F1E7;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-obsidian text-ivory font-sans antialiased selection:bg-champagne selection:text-obsidian;
+  }
+}
+
+@layer components {
+  .luxury-card {
+    @apply bg-charcoal border border-champagne/25 rounded-2xl shadow-gold;
+  }
+
+  .gold-btn {
+    @apply min-h-[50px] px-6 py-3 rounded-xl bg-gradient-to-r from-champagne to-champagne-light text-obsidian font-bold tracking-wide transition active:scale-[0.99] disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+
+  .outline-gold-btn {
+    @apply min-h-[50px] px-6 py-3 rounded-xl border border-champagne/50 text-champagne hover:bg-champagne/10 font-semibold transition;
+  }
+
+  .luxury-input {
+    @apply w-full min-h-[50px] px-4 py-3 rounded-xl bg-obsidian border border-champagne/30 text-ivory placeholder:text-ivory-muted/50 focus:outline-none focus:border-champagne;
+  }
+}
+
